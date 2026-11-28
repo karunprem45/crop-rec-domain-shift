@@ -1,0 +1,26 @@
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Raw downloads (~3.6 GB) and remote-raster cache; recreate with scripts/00_download.py
+data/raw/
+data/cache/
+lucas-grid-20171113.7z
+
+# Kept on purpose: data/processed/ (~21 MB features) and results/oof/ (~12 MB
+# out-of-fold predictions), so steps 05-09 can run without the raw data.
+
+# LaTeX build artifacts (report.pdf is kept)
+report/*.aux
+report/*.fdb_latexmk
+report/*.fls
+report/*.log
+report/*.out
+report/*.synctex.gz
+report/build.log
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

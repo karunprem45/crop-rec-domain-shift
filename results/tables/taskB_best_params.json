@@ -1,0 +1,57 @@
+{
+  "majority": {
+    "easy": {},
+    "field": {}
+  },
+  "logreg": {
+    "easy": {
+      "clf__C": 10
+    },
+    "field": {
+      "clf__C": 10
+    },
+    "pca_components": 29
+  },
+  "rf": {
+    "easy": {
+      "clf__max_depth": null,
+      "clf__min_samples_leaf": 1
+    },
+    "field": {
+      "clf__max_depth": null,
+      "clf__min_samples_leaf": 1
+    },
+    "pca_components": 29
+  },
+  "svm": {
+    "easy": {
+      "clf__C": 10,
+      "clf__gamma": 0.01
+    },
+    "field": {
+      "clf__C": 10,
+      "clf__gamma": "scale"
+    },
+    "pca_components": 29
+  },
+  "gda": {
+    "easy": {
+      "clf__reg_param": 0.01
+    },
+    "field": {
+      "clf__reg_param": 0.01
+    },
+    "pca_components": 29
+  },
+  "knn": {
+    "easy": {
+      "clf__n_neighbors": 5,
+      "clf__weights": "distance"
+    },
+    "field": {
+      "clf__n_neighbors": 5,
+      "clf__weights": "distance"
+    },
+    "pca_components": 29
+  }
+}

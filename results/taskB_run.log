@@ -1,0 +1,14 @@
+pool: (11723, 89) field: (1747, 89) | classes: 25 | classes present in PlantDoc: 19
+majority  easy F1=0.004  field F1=0.005  gap=-0.001  (0s)
+logreg    easy F1=0.785  field F1=0.085  gap=0.701  (8s)
+rf        easy F1=0.822  field F1=0.056  gap=0.767  (75s)
+svm       easy F1=0.894  field F1=0.060  gap=0.834  (52s)
+gda       easy F1=0.769  field F1=0.065  gap=0.705  (1s)
+knn       easy F1=0.784  field F1=0.060  gap=0.724  (1s)
+model     gda    knn  logreg  majority     rf    svm
+crop                                                
+apple   0.152  0.119   0.066      0.17  0.068  0.069
+grape   0.045  0.111   0.389      0.00  0.134  0.015
+maize   0.147  0.089   0.141      0.00  0.092  0.164
+potato  0.009  0.009   0.052      0.00  0.025  0.009
+tomato  0.091  0.072   0.092      0.00  0.078  0.087

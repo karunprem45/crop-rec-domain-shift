@@ -1,0 +1,226 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper, top=0.75in, bottom=0.75in, left=1in, right=1in]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\definecolor{nured}{HTML}{A6192E}
+\titleformat{\section}{\large\bfseries\color{nured}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist[itemize]{topsep=1pt, itemsep=1pt, parsep=0pt, leftmargin=1.4em}
+\captionsetup{font=small, labelfont=bf}
+\graphicspath{{../results/figures/}}
+\newcommand{\tabsmall}[1]{{\small\setlength{\tabcolsep}{4pt}#1}}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Diagnosability-Weighted Crop Recommendation Under Domain Shift}\\[4pt]
+EECE 5644 Term Project Final Report, Fall 2026 \quad$|$\quad Group 14\\[2pt]
+Krishna Prasad Selvaraj (selvaraj.kr@northeastern.edu)\\
+Karuniya Premnath (premnath.k@northeastern.edu)\\
+Karishma Premnath (premnath.ka@northeastern.edu)
+\end{center}
+
+\section{Introduction}
+Farmers need two answers: which crop suits their land, and what disease a sick plant has. We connect the two. A crop is recommended in proportion both to how typical it is for the location (Task~A) and to how reliably our disease model can diagnose it from field photos (Task~B). We also test both models the way they would be used. Task~A is tested on regions it never saw. Task~B is trained on lab photos and tested on real field photos. Each model may also abstain and answer ``ask an expert''.
+
+\textbf{Main findings.}
+(i)~Location-based crop prediction transfers reasonably to unseen countries. Macro-F1 falls from 0.61 under random CV to about 0.45, still far above the majority baseline (0.06).
+(ii)~Hand-crafted image features do not transfer from lab to field. Macro-F1 falls from 0.77--0.89 to 0.06--0.09, close to chance for 19 classes (about 0.05). The model ranking also flips: the best lab model (SVM) is among the worst in the field.
+(iii)~Weighting by field diagnosability changes the top recommendation for 23--41\% of locations. It raises the expected diagnosability of the recommended crop.
+(iv)~Abstention helps whenever confidence is informative: all of Task~A and Task~B on lab photos. It does not help on field photos, where the models are confidently wrong.
+
+\section{Data}
+All data is real and public; Table~\ref{tab:data} summarizes it.
+
+\begin{table}[h]
+\centering\tabsmall{
+\begin{tabular}{llll}
+\toprule
+Source & Role & Used here & Notes \\
+\midrule
+ST\_LUCAS v2.0.1 [5] & Task A labels & 6,606 points, 28 countries & surveys 2006--18 \\
+SoilGrids 2.0 [6] & Task A soil & 16 values + WRB group & 1 km rasters \\
+WorldClim 2.1 [7] & Task A climate & 10 features & 1970--2000 normals \\
+PlantVillage [1] & Task B train & 31,397 images, 25 classes & lab photos \\
+PlantDoc [2] & Task B test & 1,747 images, 19 classes & field photos \\
+\bottomrule
+\end{tabular}}
+\caption{Datasets. Crops: maize (LUCAS B16), potato (B21), tomato (B42), apple (B71), grape (B82).}
+\label{tab:data}
+\end{table}
+
+\textbf{Task A table.} We take the LUCAS observations of the five crops (74,694) and keep one row per point (46,643 points). A point surveyed in several years can show different crops (rotation); we keep its rarest target crop so rare classes survive. Large classes are capped at 1,500 random points. We keep all 609 tomato points. Three points with no SoilGrids value within 2~km are dropped, leaving 6,606 points (Fig.~\ref{fig:zones}).
+\emph{Soil}: clay, sand, silt, pH, organic carbon, CEC, nitrogen and bulk density at 0--5 and 15--30~cm, plus the most probable WRB reference soil group (one-hot).
+\emph{Climate}: annual and April--September mean temperature, coldest-month minimum, warmest-month maximum, annual range, growing degree days (base 10\,$^\circ$C), annual and April--September precipitation, precipitation seasonality (coefficient of variation) and driest-month precipitation.
+Coordinates are \emph{not} used as features.
+
+\textbf{Task B images.} We use all 25 PlantVillage classes of the five crops. 19 PlantDoc classes map onto them. PlantDoc has no photos of five classes (apple black rot, grape esca, grape leaf blight, potato healthy, tomato target spot). The model may still predict those classes, and such predictions count as errors. For training we cap PlantVillage at 500 images per class (11,723 images).
+
+\section{Methods}
+\subsection{Image features (Task B)}
+Each image is resized (longest side 256~px) and the leaf is segmented. We threshold saturation with Otsu's method, keep the largest connected component and fill it to its convex hull, which keeps pale lesions at the leaf margin. Lightness is normalized by stretching the Lab $L$ channel, which preserves hue. Inside the mask we compute 85 features:
+\begin{itemize}
+\item HSV histograms (16+8+8) and Lab mean/std;
+\item GLCM contrast, dissimilarity, homogeneity, energy, correlation and ASM at distances 1 and 3;
+\item uniform LBP histograms ($P{=}8,R{=}1$ and $P{=}16,R{=}2$);
+\item lesion statistics: non-green fraction, blob count and size, lesion colour, leaf area.
+\end{itemize}
+PCA (fit on training data only, 95\% variance) reduces these to 29 components. Fig.~\ref{fig:seg} shows the segmentation.
+
+\subsection{Classifiers}
+All models are scikit-learn pipelines: standardize $\rightarrow$ (PCA for Task~B) $\rightarrow$ classifier.
+\begin{itemize}
+\item \textbf{Multinomial logistic regression, written in NumPy.} It minimizes the class-weighted cross-entropy plus an L2 penalty,
+$L(W,b) = -\frac{1}{\sum_i w_i}\sum_i w_i \log \mathrm{softmax}(x_i^\top W + b)_{y_i} + \frac{1}{2Cn}\|W\|^2$,
+using L-BFGS with the analytic gradient $X^\top\!\big(\mathrm{diag}(w)(P-Y)\big)/\sum_i w_i + W/(Cn)$. With balanced class weights ($\sum w_i = n$) this is the same objective as scikit-learn's \texttt{LogisticRegression}. On the full Task~A data the two agree on 99.95\% of predictions, with a maximum probability difference of $5\times10^{-4}$.
+\item \textbf{SVM, RBF kernel} (balanced class weights), with probabilities from Platt scaling.
+\item \textbf{Random forest} (300 trees, balanced subsampling).
+\item \textbf{Optional models:} GDA with class-specific covariances (QDA, regularized) and distance-weighted $k$-NN.
+\item \textbf{Majority-class baseline} (predicts the training-fold class prior).
+\end{itemize}
+Hyperparameters are chosen by a grid search on macro-F1 with a 3-fold inner CV \emph{inside each training fold}. For the spatial protocols the inner CV is grouped by zone or country, so tuning never sees the held-out region.
+
+\subsection{Validation protocols (easy vs.\ realistic)}
+\textbf{Task A:}
+\begin{itemize}
+\item random stratified 5-fold CV (easy);
+\item leave-one-zone-out, where zones are $k$-means clusters of the standardized soil and climate features;
+\item leave-one-country-out (28 folds).
+\end{itemize}
+Out-of-fold predictions are pooled over all folds before computing metrics. The silhouette score peaks at $k{=}5$ (0.208) and is almost the same at $k{=}6$ (0.204). We use $k{=}6$ to get more, smaller folds (Fig.~\ref{fig:zones}).
+\textbf{Task B:} an 80/20 stratified split inside PlantVillage (easy) vs.\ training on PlantVillage and testing on PlantDoc (realistic). Easy scores are reported both over all 25 classes and over the 19 PlantDoc classes; the gap uses the latter.
+
+\subsection{Combination and abstention}
+$S(c\mid x)$ is the out-of-fold Task~A probability from the best model of a protocol. $D(c)$ is Task~B macro-F1 on PlantDoc photos of crop $c$ from the best field model. Crops are ranked by $S(c\mid x)\,D(c)$; no training is needed. We report two versions of $D$:
+\begin{itemize}
+\item \emph{global}: the model chooses among all 25 classes;
+\item \emph{crop known}: the farmer knows the crop, so the argmax is taken only over that crop's classes.
+\end{itemize}
+The 95\% bootstrap intervals come from resampling images within each crop (1,000 resamples).
+For abstention (Chow's rule [4]) the model answers only when $\max_c p(c\mid x)\ge\tau$. We plot accuracy on answered cases against coverage, and report the area under the risk--coverage curve (AURC) and the expected calibration error (ECE, 10 bins).
+
+\section{Results}
+\subsection{Task A: crop from soil and climate}
+\begin{table}[h]
+\centering\tabsmall{\input{tables/taskA_metrics.tex}}
+\caption{Task A, out-of-fold metrics (5 classes; chance macro-F1 $\approx$ 0.2 for a uniform guess). Best per column in bold.}
+\label{tab:a}
+\end{table}
+
+Every model beats the majority baseline under every protocol (Table~\ref{tab:a}). Random forest is best under random CV (0.614) and leave-one-zone-out (0.462). The SVM is narrowly best leave-one-country-out (0.446, vs.\ 0.441 for random forest). The easy-to-realistic gap is 0.09--0.21 macro-F1. It is largest for $k$-NN (0.21 vs.\ countries), which leans most on near-duplicate neighbours, and smallest for the low-variance models (GDA 0.04 vs.\ zones, logistic regression 0.09 vs.\ countries). Top-2 accuracy stays around 0.74 under country hold-out. Grape and potato are recognized best. Under country hold-out, maize, which is grown almost everywhere, and tomato are hardest, with recall of about 0.3 (Fig.~\ref{fig:conf_a}). Temperature features (annual mean, growing degree days, growing-season mean, warmest-month maximum) carry the most random-forest importance (Fig.~\ref{fig:imp}).
+
+\subsection{Task B: disease from leaf photos}
+\begin{table}[h]
+\centering\tabsmall{\input{tables/taskB_metrics.tex}}
+\caption{Task B. PlantDoc macro-F1 is over the 19 classes present; chance $\approx$ 0.05.}
+\label{tab:b}
+\end{table}
+
+On lab photos the hand-crafted features work well: macro-F1 0.77--0.89, with the SVM best (Table~\ref{tab:b}). On PlantDoc every model collapses to 0.06--0.09, a gap of 0.70--0.83. The best field model is our NumPy logistic regression (0.085). It is the simplest model, and the SVM, which leads on lab photos, falls to 0.060. All models still beat the majority baseline (0.005), but only slightly beat a uniform guess. The PCA projection shows why (Fig.~\ref{fig:pca}): lab and field images occupy largely different regions of feature space. Segmentation cannot separate a leaf from a background of other leaves (Fig.~\ref{fig:seg}), so field features describe the whole scene.
+
+\subsection{Combination}
+\begin{table}[h]
+\centering\tabsmall{\input{tables/D_values.tex}}
+\caption{$D(c)$ from the best field model (logistic regression), with 95\% bootstrap intervals.}
+\label{tab:d}
+\end{table}
+\begin{table}[h]
+\centering\tabsmall{\input{tables/combination.tex}}
+\caption{Effect of weighting by $D$. \emph{Match} = share of points where the top crop equals the crop actually grown. $\bar D$ = mean diagnosability of the recommended crop. Last column = how much of the location score $S$ the new pick keeps.}
+\label{tab:comb}
+\end{table}
+
+Grape is clearly the most diagnosable crop in the field: its interval does not overlap any other crop's (Table~\ref{tab:d}). Under country hold-out with global $D$, weighting changes the top pick for 40.9\% of points, mostly towards grape (Fig.~\ref{fig:comb}). The mean $D$ of the recommended crop rises from 0.15 to 0.23, and the recommended crop keeps 85\% of the original location score on average (Table~\ref{tab:comb}). With crop-known $D$ the weights are less extreme, and only 23\% of picks change. Agreement with the crop actually grown even rises slightly (0.458 $\rightarrow$ 0.468), because the reweighting mostly breaks near-ties between crops. The weighting is only as good as $D$: with $D$ values this low and this uneven, global weighting pushes many locations towards grape. We read this as a measurement of the trade-off, not a recommendation to plant grapes.
+
+\subsection{Abstention and calibration}
+\begin{table}[h]
+\centering\tabsmall{\input{tables/abstention.tex}}
+\caption{Accuracy on answered cases at 100/80/50\% coverage, AURC (lower is better), ECE. \emph{Rises?} = accuracy at 50\% coverage exceeds accuracy at full coverage.}
+\label{tab:abst}
+\end{table}
+
+For Task~A, accuracy on answered cases rises as the model answers fewer cases, for every model and protocol (Table~\ref{tab:abst}, Fig.~\ref{fig:rc}). For example, random forest under country hold-out goes from 0.469 to 0.564 at 50\% coverage. Task~A models are also well calibrated (ECE 0.03--0.06 for random forest and SVM; Fig.~\ref{fig:rel}), except QDA, which is overconfident (ECE 0.27--0.37). On lab photos Task~B behaves the same way: the SVM goes from 0.90 to 0.995. On field photos abstention fails for 4 of 5 models. Confidence no longer relates to correctness: logistic regression is just as wrong at 90\% confidence as at 40\% (ECE 0.66). A reject option tuned on lab data therefore gives false reassurance in the field.
+
+\subsection{Success criteria}
+\begin{itemize}
+\item \textbf{Gap measured for every model on both tasks:} met (Tables~\ref{tab:a},~\ref{tab:b}).
+\item \textbf{At least one model beats the majority baseline under realistic testing:} met clearly for Task~A. For Task~B it is met only narrowly: 0.085 vs.\ 0.005 for the baseline, and about 0.05 for uniform guessing.
+\item \textbf{Accuracy rises as the model answers fewer cases:} met for Task~A and for Task~B on lab photos; \emph{not} met for Task~B on field photos.
+\end{itemize}
+
+\section{Discussion and limitations}
+\begin{itemize}
+\item \textbf{Spatial leakage is moderate; lab-to-field shift is severe.} Random CV overstates Task~A by 0.09--0.21 macro-F1, and its rankings of the models are mostly preserved. For Task~B, random-split scores say almost nothing about field performance and even reverse the model ranking.
+\item \textbf{Hand-crafted features are the bottleneck for Task~B.} Colour and texture statistics computed over a whole cluttered scene cannot isolate a single leaf. Better segmentation, or features learned from field data, would be the next step; deep learning was out of scope.
+\item \textbf{Label meaning.} LUCAS records what farmers grew, which also reflects markets and subsidies. Task~A predicts ``crop typically grown here'', not ``best crop''.
+\item \textbf{$D(c)$ is noisy and model-dependent.} It comes from 133--746 field photos per crop and from a single model. The bootstrap intervals show it is still informative here (grape vs.\ the rest).
+\item \textbf{Resolution.} Soil is at 1~km and climate at about 18~km, both coarser than a single field.
+\end{itemize}
+
+\section{Changes from the proposal}
+\begin{itemize}
+\item \textbf{Climate: WorldClim 2.1 instead of Open-Meteo (ERA5).} Open-Meteo's free tier counts one year of daily data at one location as about 26 calls, against a limit of 10,000 calls per day. ERA5 for our points would have taken several days per year of data. WorldClim's long-term normals have a similar resolution and suit the ``typically grown'' label.
+\item \textbf{SoilGrids at 1~km.} The REST API (about 5 requests per minute) and remote point reads (about 1.2~s per point per layer) were too slow. As planned in the proposal's mitigation, we read ISRIC's raster files instead.
+\item \textbf{Colour normalization.} Gray-world white balance shifted leaf-dominated images towards purple, so we replaced it with a lightness-only stretch.
+\end{itemize}
+
+\section{Contributions}
+% TODO (team): describe who did what.
+\textit{To be completed by the team.}
+
+\section*{Reproducibility}
+All code is in the project repository; \texttt{./run\_all.sh} reproduces every number and figure from the raw downloads. The random seed is fixed at 5644.
+
+\section*{References}
+\small
+[1] S. P. Mohanty, D. P. Hughes, and M. Salath\'e, ``Using deep learning for image-based plant disease detection,'' \emph{Frontiers in Plant Science}, vol. 7, p. 1419, 2016.
+
+[2] D. Singh et al., ``PlantDoc: A dataset for visual plant disease detection,'' in \emph{Proc. 7th ACM IKDD CoDS and 25th COMAD}, pp. 249--253, 2020.
+
+[3] D. R. Roberts et al., ``Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,'' \emph{Ecography}, vol. 40, no. 8, pp. 913--929, 2017.
+
+[4] C. K. Chow, ``On optimum recognition error and reject tradeoff,'' \emph{IEEE Trans. Information Theory}, vol. 16, no. 1, pp. 41--46, 1970.
+
+[5] M. Landa, L. Brodsk\'y, L. Halounov\'a, T. Bou\v{c}ek, and O. Pe\v{s}ek, ``Open geospatial system for LUCAS in situ data harmonization and distribution,'' \emph{ISPRS Int. J. Geo-Information}, vol. 11, no. 7, p. 361, 2022.
+
+[6] L. Poggio et al., ``SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty,'' \emph{SOIL}, vol. 7, pp. 217--240, 2021.
+
+[7] S. E. Fick and R. J. Hijmans, ``WorldClim 2: new 1-km spatial resolution climate surfaces for global land areas,'' \emph{Int. J. Climatology}, vol. 37, no. 12, pp. 4302--4315, 2017.
+\normalsize
+
+\clearpage
+\section*{Figures}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{gap_easy_vs_realistic.png}
+\caption{Easy vs.\ realistic macro-F1 for both tasks.}\label{fig:gap}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{taskA_zones.png}
+\caption{Left: the six $k$-means soil/climate zones used for leave-one-zone-out. Middle: crop mix per zone. Right: silhouette score by $k$.}\label{fig:zones}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=0.8\linewidth]{taskA_confusion.png}
+\caption{Task A confusion matrices (row-normalized), random CV vs.\ country hold-out.}\label{fig:conf_a}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=0.55\linewidth]{taskA_rf_importance.png}
+\caption{Task A random-forest feature importances (top 15).}\label{fig:imp}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{taskB_segmentation_examples.png}
+\caption{Leaf segmentation on lab (top) and field (bottom) photos, one per crop.}\label{fig:seg}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{taskB_pca.png}
+\caption{Left: PCA explained variance of the image features. Right: lab and field images in the first two principal components.}\label{fig:pca}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{taskB_confusion.png}
+\caption{Task B confusion matrices for the best field model, lab split vs.\ PlantDoc.}\label{fig:conf_b}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{combination.png}
+\caption{Left: $D(c)$ with 95\% bootstrap intervals. Right: how the top recommendation moves when weighted by global $D$ (country hold-out).}\label{fig:comb}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{risk_coverage.png}
+\caption{Risk--coverage: accuracy on answered cases vs.\ share answered.}\label{fig:rc}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{reliability.png}
+\caption{Reliability diagrams for the best models.}\label{fig:rel}\end{figure}
+
+\end{document}

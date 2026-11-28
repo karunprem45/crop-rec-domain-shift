@@ -1,0 +1,12 @@
+\begin{tabular}{llcccccc}
+\toprule
+Protocol & D & Changed & Match$_S$ & Match$_{S\times D}$ & $\bar D_S$ & $\bar D_{S\times D}$ & $\bar S_{S\times D}/\bar S_S$ \\
+\midrule
+country, SVM (RBF) & global & 40.9\% & 0.458 & 0.423 & 0.151 & 0.226 & 0.85 \\
+country, SVM (RBF) & crop known & 23.2\% & 0.458 & 0.468 & 0.387 & 0.455 & 0.94 \\
+zone, Random forest & global & 43.1\% & 0.496 & 0.415 & 0.181 & 0.260 & 0.86 \\
+zone, Random forest & crop known & 27.7\% & 0.496 & 0.482 & 0.403 & 0.481 & 0.94 \\
+random, Random forest & global & 32.7\% & 0.619 & 0.542 & 0.162 & 0.225 & 0.89 \\
+random, Random forest & crop known & 21.6\% & 0.619 & 0.581 & 0.384 & 0.445 & 0.95 \\
+\bottomrule
+\end{tabular}

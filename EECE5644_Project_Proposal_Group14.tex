@@ -1,0 +1,159 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper, top=0.75in, bottom=0.75in, left=1in, right=1in]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\definecolor{nured}{HTML}{A6192E}
+\titleformat{\section}{\large\bfseries\color{nured}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist[itemize]{topsep=1pt, itemsep=1pt, parsep=0pt, leftmargin=1.4em}
+\newcommand{\lead}[1]{\par\smallskip\textbf{#1}}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\pagestyle{empty}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Diagnosability-Weighted Crop Recommendation Under Domain Shift}\\[4pt]
+EECE 5644 Term Project Proposal, Fall 2026 \quad$|$\quad Group 14\\[2pt]
+Krishna Prasad Selvaraj (selvaraj.kr@northeastern.edu)\\
+Karuniya Premnath (premnath.k@northeastern.edu)\\
+Karishma Premnath (premnath.ka@northeastern.edu)
+\end{center}
+
+\section{Problem Statement}
+Farmers need two answers: which crop to plant on their land, and what disease a sick plant has. Most ML work treats these as separate problems. We connect them: we only recommend a crop if our disease model can diagnose that crop reliably from field photos. If potato suits the soil but the model is poor at potato diseases, the farmer gets no warning when the crop gets sick. This matters because a wrong crop choice can cost a farmer a full season.
+
+We also test how these models behave in real conditions. Many reported results use random train/test splits and lab photos. Mohanty et al.~[1] report about 99\% accuracy on PlantVillage and a large drop on images from other sources. We measure that drop on unseen regions and real field photos, and we let the model say ``not sure, ask an expert'' instead of guessing.
+
+\lead{ML tasks:}
+\begin{itemize}
+  \item \textbf{Task A (classification):} soil and climate at a location $\rightarrow$ which of 5 crops is typically grown there.
+  \item \textbf{Task B (classification):} leaf photo $\rightarrow$ disease class.
+  \item \textbf{Combination:} rank crops using Task A's probability and Task B's field accuracy for each crop.
+  \item \textbf{Unsupervised:} PCA for image features, k-means for grouping locations into zones.
+\end{itemize}
+
+\section{Dataset Description}
+All data is real and publicly available. No synthetic data.
+
+\smallskip
+{\small
+\begin{tabularx}{\textwidth}{|L{3.1cm}|X|L{2.1cm}|L{3.4cm}|}
+\hline
+\textbf{Source} & \textbf{Content and role} & \textbf{Type} & \textbf{Size} \\ \hline
+Harmonized LUCAS (ST\_LUCAS), \url{zenodo.org/records/15349226} & Crop recorded by EU field inspectors at GPS points, 2006 to 2018 surveys [5]. Task A labels. & Tabular + coordinates & $>$1 million observations; 5 target crops kept, large classes capped at $\sim$1,500 \\ \hline
+SoilGrids 2.0 (ISRIC), \url{rest.isric.org} & Topsoil clay, sand, silt, pH, organic carbon, CEC, nitrogen, bulk density, soil type & Tabular, 250 m grid & $\sim$14 numbers + 1 soil type per point \\ \hline
+Open-Meteo archive (ERA5), \url{open-meteo.com} & Daily temperature and rainfall, summed into yearly and growing-season features & Time series to tabular & $\sim$8 to 10 features per point \\ \hline
+PlantVillage, \url{github.com/spMohanty/PlantVillage-Dataset} & Lab leaf photos on plain backgrounds. Task B training. & Images & 54,305 images, 38 classes, 14 crops \\ \hline
+PlantDoc, \url{github.com/pratikkayal/PlantDoc-Dataset} & Real field leaf photos. Task B testing [2]. & Images & 2,598 images, 13 species, up to 17 disease classes \\ \hline
+\end{tabularx}
+}
+
+\begin{itemize}
+  \item \textbf{Crops used:} maize (B16), potato (B21), tomato (B42), apple (B71), grape (vineyards, B82). Each has a LUCAS code and disease classes in both image datasets.
+  \item \textbf{Crops dropped:} soybean, strawberry and cherry. They are in LUCAS, but PlantDoc only has healthy leaves for them.
+\end{itemize}
+
+\lead{Data access check (done):}
+\begin{itemize}
+  \item LUCAS files are on Zenodo and download freely; the LUCAS legend has codes for all five crops.
+  \item PlantDoc (2,598 images) and PlantVillage are on GitHub; SoilGrids and Open-Meteo answer API calls with no sign-up.
+\end{itemize}
+\begin{itemize}
+  \item \textbf{Task B image features:} color histograms, texture (GLCM, local binary patterns) and lesion area after simple leaf segmentation, then reduced with PCA.
+\end{itemize}
+
+\section{Proposed Methodology}
+\lead{Core algorithms (run on both Task A and Task B):}
+\begin{itemize}
+  \item \textbf{Logistic regression (multinomial):} linear baseline that gives class probabilities. Written from scratch in NumPy, checked against scikit-learn.
+  \item \textbf{Support vector machine (RBF kernel):} handles curved class boundaries. Probabilities through Platt scaling.
+  \item \textbf{Random forest:} ensemble of decision trees. Handles mixed features and shows which features matter.
+\end{itemize}
+
+\lead{Optional algorithms (if time allows):}
+\begin{itemize}
+  \item \textbf{Gaussian discriminant analysis (GDA)} and \textbf{k-nearest neighbors (k-NN)}.
+\end{itemize}
+
+\lead{Unsupervised methods:}
+\begin{itemize}
+  \item \textbf{PCA:} shrinks the image feature vector before classification.
+  \item \textbf{k-means:} groups locations into soil and climate zones. Each zone is held out once as a test set.
+  \item No deep learning is used.
+\end{itemize}
+
+\lead{Combination step:}
+\begin{itemize}
+  \item $S(c \mid x)$ = Task A probability of crop $c$ at location $x$. $D(c)$ = Task B macro-F1 on PlantDoc photos of crop $c$.
+  \item Crops are ranked by $S(c \mid x) \times D(c)$. No extra training needed. We report how often this changes the top pick.
+\end{itemize}
+
+\lead{Abstention:}
+\begin{itemize}
+  \item If the highest class probability is below a threshold $\tau$, the model answers ``ask an expert'' (Chow's reject option [4]).
+  \item We plot accuracy on answered cases against the share of cases answered, and check calibration with reliability diagrams.
+\end{itemize}
+
+\lead{Validation (easy test vs.\ realistic test):}
+\begin{itemize}
+  \item \textbf{Task A:} random 5-fold CV vs.\ leave-one-zone-out and leave-one-country-out, since nearby points look alike [3].
+  \item \textbf{Task B:} random split inside PlantVillage vs.\ train on PlantVillage, test on PlantDoc.
+  \item Hyperparameters are tuned inside training folds only.
+\end{itemize}
+
+\lead{Metrics:}
+\begin{itemize}
+  \item Macro-F1, balanced accuracy, confusion matrices, top-2 accuracy (Task A), and the gap between easy and realistic scores.
+\end{itemize}
+
+\lead{Success criteria:}
+\begin{itemize}
+  \item Gap measured for every model on both tasks.
+  \item At least one model beats the majority-class baseline under realistic testing.
+  \item Accuracy on answered cases goes up as the model answers fewer cases.
+\end{itemize}
+
+\section{Expected Challenges and Mitigation}
+\begin{itemize}
+  \item \textbf{SoilGrids rate limit (about 5 requests per minute):} subsample points, cache every response, use downloaded raster files if needed. Open-Meteo calls are batched and cached.
+  \item \textbf{Rare crops:} tomato and apple points are much rarer than maize. Keep all rare-class points, cap large classes, use class weights and macro-F1.
+  \item \textbf{Label meaning:} LUCAS shows what farmers grew, which also depends on prices and subsidies. We describe Task A as ``crop typically grown here'', not ``best crop''.
+  \item \textbf{Lab vs.\ field photos:} different backgrounds and lighting, and PlantDoc labels are noisier. Use leaf segmentation and color normalization, and report the remaining drop as a result.
+  \item \textbf{Hand-made image features:} weaker than deep learning. Check them first on PlantVillage, and compare every result with simple baselines.
+  \item \textbf{Scope:} two tasks in about 8 weeks. Three core models only, GDA and k-NN optional, and the combination step needs no new training.
+\end{itemize}
+
+\section{Timeline and Task Distribution}
+{\small
+\begin{tabularx}{\textwidth}{|L{1.8cm}|X|L{5.2cm}|}
+\hline
+\textbf{Target date} & \textbf{Milestone} & \textbf{Lead} \\ \hline
+Oct 24 & Download LUCAS, PlantVillage, PlantDoc; filter to the five crops & All \\ \hline
+Oct 31 & Soil/climate feature table (Task A); image features (Task B) & Karuniya: A $|$ Krishna: B $|$ Karishma: baselines \\ \hline
+Nov 14 & Core models trained and tested under both protocols & Karuniya: A $|$ Krishna: B $|$ Karishma: validation \\ \hline
+Nov 25 & Combination step, abstention, risk--coverage analysis & Karishma (lead), all \\ \hline
+Dec 5 & Optional models (GDA, k-NN); figures and error analysis & All \\ \hline
+Dec 12 & Final joint report submitted & All \\ \hline
+\end{tabularx}
+}
+
+\section{References}
+{\raggedright
+[1] S.~P. Mohanty, D.~P. Hughes, and M. Salath\'e, ``Using deep learning for image-based plant disease detection,'' \emph{Frontiers in Plant Science}, vol.~7, p.~1419, 2016.\par
+[2] D. Singh et al., ``PlantDoc: A dataset for visual plant disease detection,'' in \emph{Proc.\ 7th ACM IKDD CoDS and 25th COMAD}, pp.~249--253, 2020.\par
+[3] D.~R. Roberts et al., ``Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,'' \emph{Ecography}, vol.~40, no.~8, pp.~913--929, 2017.\par
+[4] C.~K. Chow, ``On optimum recognition error and reject tradeoff,'' \emph{IEEE Trans.\ Information Theory}, vol.~16, no.~1, pp.~41--46, 1970.\par
+[5] M. Landa, L. Brodsk\'y, L. Halounov\'a, T. Bou\v{c}ek, and O. Pe\v{s}ek, ``Open geospatial system for LUCAS in situ data harmonization and distribution,'' \emph{ISPRS Int.\ J.\ Geo-Information}, vol.~11, no.~7, p.~361, 2022.\par
+}
+
+\end{document}
