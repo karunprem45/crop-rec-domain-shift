@@ -16,8 +16,10 @@ def fit_tuned(name, X, y, groups=None, pca=False, seed=0, n_jobs=-1):
     Inner CV is grouped (GroupKFold) when groups are given so tuning is as
     honest as the outer protocol. Returns (fitted model, best params).
     """
-    if name == "majority":
+    if name == "majority":  # always predicts the most frequent training class
         return DummyClassifier(strategy="prior").fit(X, y), {}
+    if name == "stratified":  # random guesses drawn from the training class prior
+        return DummyClassifier(strategy="stratified", random_state=seed).fit(X, y), {}
     model, grid = make_model(name, pca=pca, seed=seed)
     search_model = clone(model)
     if name == "svm":  # Platt scaling only for the final fit; search on hard predictions

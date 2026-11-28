@@ -15,6 +15,7 @@ $PY scripts/03_climate_features.py
 $PY scripts/04_image_features.py
 $PY -W ignore scripts/05_task_a.py
 $PY -W ignore scripts/06_task_b.py
+$PY -W ignore scripts/06b_task_b_ablation.py
 $PY scripts/07_combination_abstention.py
 $PY scripts/08_figures.py
 $PY scripts/fig_segmentation.py

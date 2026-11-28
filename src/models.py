@@ -104,5 +104,6 @@ def make_model(name, pca=False, seed=0):
     return Pipeline(steps), grid
 
 
-MODEL_LABELS = {"majority": "Majority baseline", "logreg": "Logistic regression (NumPy)",
+BASELINES = {"majority", "stratified"}
+MODEL_LABELS = {"majority": "Majority baseline", "stratified": "Stratified random baseline", "logreg": "Logistic regression (NumPy)",
                 "svm": "SVM (RBF)", "rf": "Random forest", "gda": "GDA (QDA)", "knn": "k-NN"}

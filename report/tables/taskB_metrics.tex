@@ -1,14 +1,15 @@
-\begin{tabular}{lcccccc}
+\begin{tabular}{lccccccc}
 \toprule
- & \multicolumn{2}{c}{PlantVillage split (lab)} & \multicolumn{3}{c}{PlantDoc (field)} & \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-6}
-Model & F1 (25 cls) & F1 (19 cls) & F1 (19 cls) & Bal.\ acc. & Acc. & Gap (F1) \\
+ & \multicolumn{2}{c}{PlantVillage split (lab)} & PlantDoc dev & \multicolumn{3}{c}{PlantDoc test (field)} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-7}
+Model & F1 (25 cls) & F1 (19 cls) & F1 (selection) & F1 & Bal.\ acc. & Acc. & Gap (F1) \\
 \midrule
-Majority baseline & 0.003 & 0.004 & 0.005 & 0.053 & 0.053 & -0.001 \\
-Logistic regression (NumPy) & 0.803 & 0.785 & \textbf{0.085} & 0.107 & 0.102 & 0.701 \\
-SVM (RBF) & 0.902 & \textbf{0.894} & 0.060 & 0.071 & 0.080 & 0.834 \\
-Random forest & 0.829 & 0.822 & 0.056 & 0.076 & 0.071 & 0.767 \\
-GDA (QDA) & 0.787 & 0.769 & 0.065 & 0.088 & 0.090 & 0.705 \\
-k-NN & 0.798 & 0.784 & 0.060 & 0.070 & 0.070 & 0.724 \\
+Majority baseline & 0.003 & 0.004 & 0.005 & 0.005 & 0.053 & 0.054 & -0.001 \\
+Stratified random baseline & 0.037 & 0.038 & 0.041 & 0.056 & 0.050 & 0.053 & -0.018 \\
+Logistic regression (NumPy) & 0.803 & 0.785 & \textbf{0.093} & \textbf{0.075} & 0.097 & 0.093 & 0.710 \\
+SVM (RBF) & 0.902 & \textbf{0.894} & 0.063 & 0.057 & 0.072 & 0.080 & 0.837 \\
+Random forest & 0.829 & 0.822 & 0.059 & 0.052 & 0.072 & 0.069 & 0.770 \\
+GDA (QDA) & 0.787 & 0.769 & 0.059 & 0.071 & 0.091 & 0.093 & 0.699 \\
+k-NN & 0.798 & 0.784 & 0.061 & 0.060 & 0.064 & 0.066 & 0.724 \\
 \bottomrule
 \end{tabular}

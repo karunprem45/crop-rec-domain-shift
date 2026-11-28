@@ -24,9 +24,10 @@ The full run takes about 30–40 min on a 10-core laptop, mostly the leave-one-c
 | 2 | `02_soil_features.py` | 16 SoilGrids values (8 properties × 0–5 and 15–30 cm) + WRB soil type |
 | 3 | `03_climate_features.py` | 10 WorldClim climate features |
 | 4 | `04_image_features.py` | 85 hand-crafted features per image (colour, GLCM, LBP, lesion) |
-| 5 | `05_task_a.py` | Task A: 6 models × {random 5-fold, leave-one-zone-out, leave-one-country-out} |
-| 6 | `06_task_b.py` | Task B: 6 models × {PlantVillage split, PlantDoc field test} |
-| 7 | `07_combination_abstention.py` | S×D ranking, risk–coverage, calibration |
+| 5 | `05_task_a.py` | Task A: 5 models + majority and stratified baselines × {random 5-fold, leave-one-zone-out, leave-one-country-out} |
+| 6 | `06_task_b.py` | Task B: 5 models + 2 baselines; PlantVillage split vs. PlantDoc. PlantDoc is split 50/50 into dev (model choice, D(c)) and test (reported scores) |
+| 6b | `06b_task_b_ablation.py` | Task B single-feature-family baselines (colour / texture / lesion) |
+| 7 | `07_combination_abstention.py` | S·D^α trade-off curve, D(c) bootstrap CIs, field-test bootstrap vs. random baseline, risk–coverage, calibration |
 | 8 | `08_figures.py`, `fig_segmentation.py` | `results/figures/*.png` |
 | 9 | `09_latex_tables.py` + `latexmk` | `report/tables/*.tex`, `report/report.pdf` (draft report) |
 
@@ -48,4 +49,4 @@ src/image_features.py  segmentation and hand-crafted image features
 2. **SoilGrids resolution: 1 km instead of 250 m.** The REST API allows about 5 requests per minute, and remote point reads took about 1.2 s per point per layer. Following the proposal's fallback plan, we read ISRIC's 1 km aggregated GeoTIFFs as raster windows instead.
 3. **LUCAS labels.** Each point appears once. A point surveyed in several years can show different crops (rotation); we keep its rarest target crop so the rare classes survive. 3 points with no SoilGrids value within 2 km are dropped.
 4. **Image preprocessing.** We first tried gray-world white balance, but it shifted leaf-dominated images towards purple. It was replaced by a lightness-only stretch, and the leaf mask was changed to a saturation threshold filled to its convex hull. `results/figures/taskB_segmentation_examples.png` shows the result.
-5. **PlantDoc classes.** 19 PlantDoc classes map onto the 25 PlantVillage classes for our crops. PlantDoc has no field photos for Apple black rot, Grape esca, Grape leaf blight, Potato healthy or Tomato target spot. The model can still predict those classes, and such predictions count as errors.
+5. **PlantDoc classes.** 19 PlantDoc classes map onto the 25 PlantVillage classes for our crops. PlantDoc has no field photos for 6 of them: Apple black rot, Maize healthy, Grape esca, Grape leaf blight, Potato healthy and Tomato target spot. The model can still predict those classes, and such predictions count as errors.

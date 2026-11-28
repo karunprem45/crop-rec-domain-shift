@@ -107,7 +107,7 @@ def run(protocol, model, X, y, df):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--models", default="majority,logreg,rf,svm,gda,knn")
+    ap.add_argument("--models", default="majority,stratified,logreg,rf,svm,gda,knn")
     ap.add_argument("--protocols", default="random,zone,country")
     args = ap.parse_args()
 

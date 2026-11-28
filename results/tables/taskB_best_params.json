@@ -3,6 +3,10 @@
     "easy": {},
     "field": {}
   },
+  "stratified": {
+    "easy": {},
+    "field": {}
+  },
   "logreg": {
     "easy": {
       "clf__C": 10
