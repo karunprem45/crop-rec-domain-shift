@@ -254,8 +254,12 @@ We also followed the other suggestions:
 \end{itemize}
 
 \section{Contributions}
-% TODO (team): describe who did what.
-\textit{To be completed by the team.}
+Work was divided as planned in the proposal. All three members reviewed the code, checked the results and wrote the report together.
+\begin{itemize}
+  \item \textbf{Karuniya Premnath} led Task A: the LUCAS point extraction and deduplication, the SoilGrids and WorldClim feature tables, the three cross-validation protocols (random, leave-one-zone-out, leave-one-country-out), the k-means zones, and the NumPy softmax regression with its check against scikit-learn.
+  \item \textbf{Krishna Prasad Selvaraj} led Task B: the PlantVillage and PlantDoc pipelines, leaf segmentation, the colour, texture and lesion features, the PlantVillage-to-PlantDoc class mapping, the PlantDoc dev/test split and the single-feature-family ablation.
+  \item \textbf{Karishma Premnath} led the baselines and validation (majority and stratified random baselines, nested tuning, bootstrap intervals), and the combination and abstention analysis: $D(c)$ estimation, the $S \cdot D^{\alpha}$ trade-off curve, risk--coverage curves and calibration.
+\end{itemize}
 
 \section*{Reproducibility}
 All code is in the project repository; \texttt{./run\_all.sh} reproduces every number and figure from the raw downloads. The random seed is fixed at 5644.
