@@ -20,4 +20,4 @@ $PY scripts/07_combination_abstention.py
 $PY scripts/08_figures.py
 $PY scripts/fig_segmentation.py
 $PY scripts/09_latex_tables.py
-(cd report && latexmk -pdf -interaction=nonstopmode report.tex >/dev/null && echo "report/report.pdf built")
+(cd report && latexmk -pdf -interaction=nonstopmode report.tex >/dev/null && cp report.pdf TPG14-EECE5644_2026Fall_Term_Project_Report.pdf && echo "report built: report/TPG14-EECE5644_2026Fall_Term_Project_Report.pdf")
