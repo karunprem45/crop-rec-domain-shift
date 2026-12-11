@@ -90,7 +90,7 @@ Finally, a model used for advice should be able to say ``I don't know''. Each mo
 \item A trade-off analysis of diagnosability-weighted ranking, and risk--coverage and calibration analysis of abstention on both tasks.
 \end{itemize}
 
-\textbf{Report structure.} Section~\ref{sec:data} describes the data, exploratory analysis and preprocessing. Section~\ref{sec:method} gives the algorithms, hyperparameter selection and validation protocols. Section~\ref{sec:results} reports the results, and Section~\ref{sec:disc} interprets them, lists limitations and explains how the work differs from the proposal. Sections~\ref{sec:concl} and~\ref{sec:contrib} give conclusions and team contributions. The Appendix holds the class mapping, hyperparameter grids, extra figures and the key code listing.
+\textbf{Report structure.} Section~\ref{sec:data} describes the data, exploratory analysis and preprocessing. Section~\ref{sec:method} gives the algorithms, hyperparameter selection and validation protocols. Section~\ref{sec:results} reports the results, and Section~\ref{sec:disc} interprets them, lists limitations and explains how the work differs from the proposal. Sections~\ref{sec:concl} and~\ref{sec:contrib} give conclusions and team contributions. The Appendix holds the class mapping, hyperparameter grids, extra figures and the key code listing. All code, data tables and results are in the project repository, \url{https://github.com/karunprem45/crop-rec-domain-shift}.
 
 %-------------------------------------------------------------------- II
 \section{Data Description}\label{sec:data}
@@ -569,7 +569,7 @@ $k$-NN & distance weighting & $k\in\{5,15,31\}$ \\
 \caption{Reliability diagrams for the selected models.}\label{fig:rel}\end{figure}
 
 \subsection{Key Code: NumPy Multinomial Logistic Regression}\label{app:code}
-The full code is in the project repository; \texttt{./run\_all.sh} reproduces every number and figure from the raw downloads with the random seed fixed at 5644. The listing below is the from-scratch classifier (\texttt{src/models.py}).
+The full code is in the project repository:\\ \url{https://github.com/karunprem45/crop-rec-domain-shift}\\ Running \texttt{./run\_all.sh} there reproduces every number and figure from the raw downloads, with the random seed fixed at 5644. The listing below is the from-scratch classifier (\texttt{src/models.py}).
 \begin{singlespace}
 \lstinputlisting[language=Python,firstline=15,lastline=79]{../src/models.py}
 \end{singlespace}
