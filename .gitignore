@@ -11,7 +11,7 @@ lucas-grid-20171113.7z
 # Kept on purpose: data/processed/ (~21 MB features) and results/oof/ (~12 MB
 # out-of-fold predictions), so steps 05-09 can run without the raw data.
 
-# LaTeX build artifacts (report.pdf is kept)
+# LaTeX build artifacts
 report/*.aux
 report/*.fdb_latexmk
 report/*.fls
@@ -24,3 +24,9 @@ report/build.log
 .DS_Store
 .vscode/
 .idea/
+
+# Duplicates kept out of git: the build output (a copy is saved as
+# report/TPG14-EECE5644_2026Fall_Term_Project_Report.pdf) and the Word draft of the proposal
+report/report.pdf
+EECE5644_Project_Proposal_Group14.docx
+EECE5644_Project_Proposal_Group14.pdf
